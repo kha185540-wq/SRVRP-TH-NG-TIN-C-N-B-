@@ -85,6 +85,7 @@ footer{text-align:center;color:#89958d;font-size:11px;padding:18px 10px 25px}
    <label class="field">Chức vụ<input id="position" placeholder="VD: Trợ lý"></label>
    <label class="field">Cấp bậc<input id="rank" placeholder="VD: Đại úy"></label>
    <label class="field full">Đơn vị công tác<input id="unit" placeholder="VD: Phòng Tham mưu"></label>
+   <label class="field">Giờ công tác<input id="tenure" placeholder="VD: 07:00 - 17:00"></label>
    <label class="field">Trạng thái<select id="status"><option>Đang công tác</option><option>Nghỉ phép</option><option>Tạm nghỉ</option></select></label>
    <label class="field">Ngày tiếp nhận<input id="joined" type="date"></label>
   </div>
@@ -105,14 +106,14 @@ function saveStore(){localStorage.setItem("srvrp_personnel_v2",JSON.stringify(st
 function render(){
  const q=$("search").value.toLowerCase().trim(),f=$("filter").value;
  const found=staff.map((x,i)=>({...x,i})).filter(x=>(!f||x.status===f)&&[x.code,x.name,x.position,x.rank,x.unit].join(" ").toLowerCase().includes(q));
- $("rows").innerHTML=found.length?found.map(x=>`<tr><td><strong>${escapeHTML(x.name)}</strong><span class="sub">${escapeHTML(x.code)}</span></td><td>${escapeHTML(x.position||"—")}<span class="sub">${escapeHTML(x.rank||"")} ${x.rank&&x.unit?"•":""} ${escapeHTML(x.unit||"")}</span></td><td><span class="status ${x.status==="Đang công tác"?"active":x.status==="Nghỉ phép"?"leave":"paused"}">${escapeHTML(x.status)}</span></td><td><button class="action" onclick="editStaff(${x.i})">Sửa</button><button class="action" onclick="deleteStaff(${x.i})">Xóa</button></td></tr>`).join(""):`<tr><td colspan="4"><div class="empty">Chưa có hồ sơ phù hợp.<br>Hãy thêm cán bộ mới hoặc thay đổi từ khóa tìm kiếm.</div></td></tr>`;
+ $("rows").innerHTML=found.length?found.map(x=>`<tr><td><strong>${escapeHTML(x.name)}</strong><span class="sub">${escapeHTML(x.code)}</span></td><td>${escapeHTML(x.position||"—")}<span class="sub">${escapeHTML(x.rank||"")} ${x.rank&&x.unit?"•":""} ${escapeHTML(x.unit||"")}</span><span class="sub">Giờ công tác: ${escapeHTML(x.tenure||"Chưa cập nhật")}</span></td><td><span class="status ${x.status==="Đang công tác"?"active":x.status==="Nghỉ phép"?"leave":"paused"}">${escapeHTML(x.status)}</span></td><td><button class="action" onclick="editStaff(${x.i})">Sửa</button><button class="action" onclick="deleteStaff(${x.i})">Xóa</button></td></tr>`).join(""):`<tr><td colspan="4"><div class="empty">Chưa có hồ sơ phù hợp.<br>Hãy thêm cán bộ mới hoặc thay đổi từ khóa tìm kiếm.</div></td></tr>`;
  $("total").textContent=staff.length;$("working").textContent=staff.filter(x=>x.status==="Đang công tác").length;$("leave").textContent=staff.filter(x=>x.status==="Nghỉ phép").length;$("paused").textContent=staff.filter(x=>x.status==="Tạm nghỉ").length;$("shown").textContent=found.length+" hồ sơ";
 }
-function openForm(){editIndex=-1;$("formTitle").textContent="Thêm cán bộ mới";["code","name","position","rank","unit","joined"].forEach(k=>$(k).value="");$("status").value="Đang công tác";$("modal").classList.add("show");$("code").focus()}
+function openForm(){editIndex=-1;$("formTitle").textContent="Thêm cán bộ mới";["code","name","position","rank","unit","tenure","joined"].forEach(k=>$(k).value="");$("status").value="Đang công tác";$("modal").classList.add("show");$("code").focus()}
 function closeForm(){$("modal").classList.remove("show")}
-function editStaff(i){editIndex=i;const x=staff[i];["code","name","position","rank","unit","status","joined"].forEach(k=>$(k).value=x[k]||"");$("formTitle").textContent="Chỉnh sửa hồ sơ cán bộ";$("modal").classList.add("show")}
+function editStaff(i){editIndex=i;const x=staff[i];["code","name","position","rank","unit","tenure","status","joined"].forEach(k=>$(k).value=x[k]||"");$("formTitle").textContent="Chỉnh sửa hồ sơ cán bộ";$("modal").classList.add("show")}
 function saveStaff(){
- const x={};["code","name","position","rank","unit","status","joined"].forEach(k=>x[k]=$(k).value.trim());
+ const x={};["code","name","position","rank","unit","tenure","status","joined"].forEach(k=>x[k]=$(k).value.trim());
  if(!x.code||!x.name){alert("Vui lòng nhập Mã cán bộ và Họ và tên.");return}
  const duplicate=staff.findIndex((p,i)=>p.code.toLowerCase()===x.code.toLowerCase()&&i!==editIndex);
  if(duplicate!==-1){alert("Mã cán bộ này đã tồn tại. Vui lòng dùng mã khác.");return}
@@ -121,7 +122,7 @@ function saveStaff(){
 }
 function deleteStaff(i){if(confirm("Bạn có chắc chắn muốn xóa hồ sơ "+staff[i].name+"?")){staff.splice(i,1);saveStore()}}
 function setFilter(v){$("filter").value=v;render()}
-function exportCSV(){const data=[["Mã cán bộ","Họ tên","Chức vụ","Cấp bậc","Đơn vị","Trạng thái","Ngày tiếp nhận"],...staff.map(x=>[x.code,x.name,x.position,x.rank,x.unit,x.status,x.joined])];const csv="\uFEFF"+data.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="danh-sach-can-bo.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportCSV(){const data=[["Mã cán bộ","Họ tên","Chức vụ","Cấp bậc","Đơn vị","Giờ công tác","Trạng thái","Ngày tiếp nhận"],...staff.map(x=>[x.code,x.name,x.position,x.rank,x.unit,x.tenure,x.status,x.joined])];const csv="\uFEFF"+data.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="danh-sach-can-bo.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function updateTime(){const d=new Date();$("today").textContent=d.toLocaleDateString("vi-VN");$("weekday").textContent=d.toLocaleDateString("vi-VN",{weekday:"long"});$("clock").textContent=d.toLocaleTimeString("vi-VN")}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeForm()});updateTime();setInterval(updateTime,1000);render();
 </script>
